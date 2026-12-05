@@ -22,18 +22,23 @@ Future<void> showDeviceDetailSheet({
   return showPlugMapPanel<void>(
     context: context,
     builder: (context) {
-      final maxHeight = isPlugMapWide(context)
-          ? double.infinity
-          : MediaQuery.sizeOf(context).height * 0.78;
       return SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: maxHeight),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final maxHeight = isPlugMapWide(context)
+                ? double.infinity
+                : plugMapSheetHeight(
+                    constraints,
+                    MediaQuery.sizeOf(context).height,
+                  );
+            return ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: maxHeight),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                 Row(
                   children: [
                     Container(
@@ -169,9 +174,11 @@ Future<void> showDeviceDetailSheet({
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       );
     },
@@ -274,18 +281,23 @@ Future<void> showCableDetailSheet({
   return showPlugMapPanel<void>(
     context: context,
     builder: (context) {
-      final maxHeight = isPlugMapWide(context)
-          ? double.infinity
-          : MediaQuery.sizeOf(context).height * 0.78;
       return SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: maxHeight),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final maxHeight = isPlugMapWide(context)
+                ? double.infinity
+                : plugMapSheetHeight(
+                    constraints,
+                    MediaQuery.sizeOf(context).height,
+                  );
+            return ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: maxHeight),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                 Row(
                   children: [
                     Container(
@@ -394,9 +406,11 @@ Future<void> showCableDetailSheet({
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       );
     },

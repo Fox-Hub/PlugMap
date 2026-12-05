@@ -68,12 +68,17 @@ class SpareSection extends StatelessWidget {
               ),
             ),
             const Spacer(),
-            const Text(
-              '未接続のケーブル',
-              style: TextStyle(
-                color: PlugMapColors.slate,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w500,
+            const Flexible(
+              child: Text(
+                '未接続のケーブル',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: TextStyle(
+                  color: PlugMapColors.slate,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ],

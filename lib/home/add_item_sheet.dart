@@ -177,18 +177,27 @@ class _AddCableFormState extends State<_AddCableForm> {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    final size = MediaQuery.sizeOf(context);
+    final maxHeight =
+        ((size.height - bottom) * 0.92).clamp(160.0, size.height);
     final option = _specPick.option;
     final editing = widget.isEditing;
     return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + bottom),
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+      child: AnimatedPadding(
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        padding: EdgeInsets.only(bottom: bottom),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                 Text(
                   editing ? 'ケーブルを編集' : 'ケーブルを追加',
                   style: PlugMapTextStyles.sheetTitle,
@@ -380,7 +389,9 @@ class _AddCableFormState extends State<_AddCableForm> {
                   onPressed: _submit,
                   child: Text(editing ? '保存する' : '追加する'),
                 ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -481,18 +492,27 @@ class _AddDeviceFormState extends State<_AddDeviceForm> {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    final size = MediaQuery.sizeOf(context);
+    final maxHeight =
+        ((size.height - bottom) * 0.92).clamp(160.0, size.height);
     final kindOption = _kindPick.option;
     final editing = widget.isEditing;
     return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + bottom),
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+      child: AnimatedPadding(
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        padding: EdgeInsets.only(bottom: bottom),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                 Text(
                   editing ? 'デバイスを編集' : 'デバイスを追加',
                   style: PlugMapTextStyles.sheetTitle,
@@ -631,7 +651,9 @@ class _AddDeviceFormState extends State<_AddDeviceForm> {
                   onPressed: _submit,
                   child: Text(editing ? '保存する' : '追加する'),
                 ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),

@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/item_photo_store.dart';
@@ -29,6 +32,9 @@ class AuthController extends ChangeNotifier {
     _user = client.auth.currentUser;
     _subscription = client.auth.onAuthStateChange.listen((data) {
       _user = data.session?.user;
+      if (data.session == null) {
+        _localAppleDisplayName = null;
+      }
       if (data.event == AuthChangeEvent.passwordRecovery) {
         _passwordRecoveryPending = true;
       }
@@ -39,6 +45,9 @@ class AuthController extends ChangeNotifier {
   StreamSubscription<AuthState>? _subscription;
   User? _user;
   var _passwordRecoveryPending = false;
+
+  /// Apple が初回だけ返す氏名。端末メモリのみ（Supabase には送らない）。
+  String? _localAppleDisplayName;
 
   User? get user => _user;
 
@@ -51,7 +60,33 @@ class AuthController extends ChangeNotifier {
 
   String? get email => _user?.email;
 
-  /// Google などのプロバイダが返すアバター URL。なければ null。
+  /// プロバイダ／ローカルから取れた氏名。無ければ null（メールは含めない）。
+  String? get personName {
+    final local = _localAppleDisplayName?.trim();
+    if (local != null && local.isNotEmpty) return local;
+
+    final meta = _user?.userMetadata;
+    if (meta == null) return null;
+    for (final key in const ['full_name', 'name']) {
+      final value = meta[key];
+      if (value is String && value.trim().isNotEmpty) {
+        return value.trim();
+      }
+    }
+    final given = meta['given_name'];
+    final family = meta['family_name'];
+    final parts = <String>[
+      if (given is String && given.trim().isNotEmpty) given.trim(),
+      if (family is String && family.trim().isNotEmpty) family.trim(),
+    ];
+    if (parts.isNotEmpty) return parts.join(' ');
+    return null;
+  }
+
+  /// 画面表示用。氏名があれば氏名、なければメール。
+  String? get displayName => personName ?? email;
+
+  /// Google などのプロバイダが返すアバター URL。Apple は提供しない。
   String? get avatarUrl {
     final meta = _user?.userMetadata;
     if (meta == null) return null;
@@ -62,6 +97,26 @@ class AuthController extends ChangeNotifier {
       }
     }
     return null;
+  }
+
+  /// アバターが無いときの頭文字。
+  String get avatarInitials {
+    final name = displayName?.trim();
+    if (name == null || name.isEmpty) return '?';
+    final cleaned = name.replaceAll(RegExp(r'@.*'), '').trim();
+    if (cleaned.isEmpty) return '?';
+    final runes = cleaned.runes.toList();
+    return String.fromCharCode(runes.first).toUpperCase();
+  }
+
+  bool get isAppleUser {
+    final identities = _user?.identities;
+    if (identities != null &&
+        identities.any((i) => i.provider.toLowerCase() == 'apple')) {
+      return true;
+    }
+    final email = _user?.email ?? '';
+    return email.endsWith('@privaterelay.appleid.com');
   }
 
   Future<AuthOutcome> signIn({
@@ -148,8 +203,66 @@ class AuthController extends ChangeNotifier {
   Future<AuthOutcome> signInWithGoogle() =>
       _signInWithOAuth(OAuthProvider.google);
 
-  Future<AuthOutcome> signInWithApple() =>
-      _signInWithOAuth(OAuthProvider.apple);
+  Future<AuthOutcome> signInWithApple() async {
+    // iOS / macOS はネイティブ Sign in with Apple（ディープリンク不要で確実）。
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.macOS)) {
+      return _signInWithAppleNative();
+    }
+    return _signInWithOAuth(OAuthProvider.apple);
+  }
+
+  Future<AuthOutcome> _signInWithAppleNative() async {
+    final client = _requireClient();
+    final rawNonce = client.auth.generateRawNonce();
+    final hashedNonce = sha256.convert(utf8.encode(rawNonce)).toString();
+
+    final AuthorizationCredentialAppleID credential;
+    try {
+      credential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+        nonce: hashedNonce,
+      );
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code == AuthorizationErrorCode.canceled) {
+        throw const AuthException('ログインをキャンセルしました');
+      }
+      throw AuthException('Apple ログインに失敗しました: ${e.message}');
+    }
+
+    final idToken = credential.identityToken;
+    if (idToken == null || idToken.isEmpty) {
+      throw const AuthException('Apple から ID トークンを取得できませんでした');
+    }
+
+    final response = await client.auth.signInWithIdToken(
+      provider: OAuthProvider.apple,
+      idToken: idToken,
+      nonce: rawNonce,
+    );
+    final session = response.session;
+    if (session == null) {
+      throw const AuthException('セッションを取得できませんでした');
+    }
+
+    // 氏名は初回のみ Apple が返すことがある。表示専用（Supabase には保存しない）。
+    final given = credential.givenName?.trim();
+    final family = credential.familyName?.trim();
+    final parts = <String>[
+      if (given != null && given.isNotEmpty) given,
+      if (family != null && family.isNotEmpty) family,
+    ];
+    _localAppleDisplayName = parts.isEmpty ? null : parts.join(' ');
+
+    _user = client.auth.currentUser ?? session.user;
+    _passwordRecoveryPending = false;
+    notifyListeners();
+    return AuthOutcome.signedIn;
+  }
 
   Future<AuthOutcome> _signInWithOAuth(OAuthProvider provider) async {
     final client = _requireClient();
@@ -170,6 +283,7 @@ class AuthController extends ChangeNotifier {
     if (client == null) return;
     await client.auth.signOut();
     _user = null;
+    _localAppleDisplayName = null;
     _passwordRecoveryPending = false;
     notifyListeners();
   }
@@ -194,6 +308,7 @@ class AuthController extends ChangeNotifier {
       // ユーザーが既に無い場合の signOut 失敗は無視
     }
     _user = null;
+    _localAppleDisplayName = null;
     _passwordRecoveryPending = false;
     notifyListeners();
   }

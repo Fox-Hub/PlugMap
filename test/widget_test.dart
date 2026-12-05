@@ -138,6 +138,31 @@ void main() {
     );
   });
 
+  testWidgets('Phone landscape stays single-pane even when width is wide', (
+    tester,
+  ) async {
+    final view = tester.view;
+    // iPhone 横画面相当: 幅は 840 超でも短辺はスマホ
+    view.physicalSize = const Size(844, 390);
+    view.devicePixelRatio = 1;
+    addTearDown(view.resetPhysicalSize);
+    addTearDown(view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildPlugMapTheme(),
+        home: HomeScreen(initialSnapshot: _sampleSnapshot()),
+      ),
+    );
+    await tester.pump();
+
+    final context = tester.element(find.byType(HomeScreen));
+    expect(isPlugMapWide(context), isFalse);
+    expect(tester.takeException(), isNull);
+    expect(find.text('出力'), findsWidgets);
+    expect(find.text('余り'), findsOneWidget);
+  });
+
   test('Inventory persists across store instances', () async {
     final tempDir = await Directory.systemTemp.createTemp('plugmap_test_');
     addTearDown(() async {

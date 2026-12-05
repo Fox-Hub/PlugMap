@@ -88,22 +88,26 @@ class _TutorialDialogState extends State<_TutorialDialog> {
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final maxWidth = size.width < 520 ? size.width - 32 : 420.0;
+    final maxHeight = (size.height - 48).clamp(220.0, 520.0);
 
     return Dialog(
       backgroundColor: PlugMapColors.paper,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: 520),
+        constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: maxHeight),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             children: [
               Row(
                 children: [
-                  const Text('使い方', style: PlugMapTextStyles.sheetTitle),
-                  const Spacer(),
+                  const Expanded(
+                    child: Text(
+                      '使い方',
+                      style: PlugMapTextStyles.sheetTitle,
+                    ),
+                  ),
                   TextButton(
                     onPressed: _close,
                     child: const Text('スキップ'),
@@ -111,53 +115,55 @@ class _TutorialDialogState extends State<_TutorialDialog> {
                 ],
               ),
               const SizedBox(height: 8),
-              SizedBox(
-                height: 280,
+              Expanded(
                 child: PageView.builder(
                   controller: _controller,
                   itemCount: _pages.length,
                   onPageChanged: (value) => setState(() => _index = value),
                   itemBuilder: (context, index) {
                     final page = _pages[index];
+                    final compact = maxHeight < 360;
                     return Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Column(
-                        children: [
-                          const SizedBox(height: 12),
-                          Container(
-                            width: 72,
-                            height: 72,
-                            decoration: BoxDecoration(
-                              color: PlugMapColors.tealSoft,
-                              borderRadius: BorderRadius.circular(20),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          children: [
+                            SizedBox(height: compact ? 4 : 12),
+                            Container(
+                              width: compact ? 56 : 72,
+                              height: compact ? 56 : 72,
+                              decoration: BoxDecoration(
+                                color: PlugMapColors.tealSoft,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Icon(
+                                page.icon,
+                                size: compact ? 28 : 34,
+                                color: PlugMapColors.teal,
+                              ),
                             ),
-                            child: Icon(
-                              page.icon,
-                              size: 34,
-                              color: PlugMapColors.teal,
+                            SizedBox(height: compact ? 12 : 20),
+                            Text(
+                              page.title,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: compact ? 18 : 20,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.4,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 20),
-                          Text(
-                            page.title,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.4,
+                            const SizedBox(height: 12),
+                            Text(
+                              page.body,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: PlugMapColors.slate,
+                                height: 1.45,
+                                fontSize: 14.5,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            page.body,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: PlugMapColors.slate,
-                              height: 1.45,
-                              fontSize: 14.5,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     );
                   },

@@ -53,8 +53,9 @@ class ConnectionMap extends StatefulWidget {
 }
 
 class _ConnectionMapState extends State<ConnectionMap> {
-  static const _gutterNarrow = 44.0;
-  static const _gutterWide = 56.0;
+  // 狭画面で 1px overflow が出ないよう、やや詰めたガター幅にする。
+  static const _gutterNarrow = 40.0;
+  static const _gutterWide = 52.0;
 
   /// 接続線・ノードを同じ座標系で測る（スクロール内コンテンツ）。
   final _contentKey = GlobalKey();
@@ -504,7 +505,7 @@ class _ConnectionMapState extends State<ConnectionMap> {
           clipBehavior: Clip.none,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
+              padding: const EdgeInsets.fromLTRB(10, 16, 10, 16),
               child: IntrinsicHeight(child: columns),
             ),
             Positioned.fill(
@@ -833,16 +834,20 @@ class _PoolChip extends StatelessWidget {
                   const SizedBox(width: 2),
                   const ItemMemoMark(size: 11),
                 ],
-                IconButton(
-                  tooltip: '詳細',
-                  onPressed: onOpen,
-                  icon: const Icon(Icons.info_outline_rounded, size: 15),
-                  color: PlugMapColors.slate,
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 28,
-                    height: 28,
+                Tooltip(
+                  message: '詳細',
+                  child: InkWell(
+                    onTap: onOpen,
+                    customBorder: const CircleBorder(),
+                    child: const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: Icon(
+                        Icons.info_outline_rounded,
+                        size: 15,
+                        color: PlugMapColors.slate,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -901,84 +906,88 @@ class _MapNode extends StatelessWidget {
             : Colors.white.withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(14),
         elevation: 0,
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           onLongPress: openOnLongPress ? onOpen : null,
           borderRadius: BorderRadius.circular(14),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.fromLTRB(10, 6, 4, 9),
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(8, 6, 6, 8),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
+              // 幅を常に固定し、選択時の border 増減で overflow しないようにする。
               border: Border.all(
                 color: lineColor != null
                     ? borderAccent.withValues(alpha: emphasized ? 1 : 0.55)
                     : (emphasized
                         ? PlugMapColors.lineBright
                         : Colors.transparent),
-                width: (lineColor != null || emphasized) ? 1.5 : 0,
+                width: 1.5,
               ),
             ),
+            // 狭列向け: 写真はタイトルと横並びせず、ヘッダは小さく固定する。
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Row(
                   children: [
                     if (hasPhoto)
                       ItemPhotoThumb(
                         photoPath: photoPath,
-                        size: 28,
-                        borderRadius: BorderRadius.circular(8),
-                        fallback: Icon(icon, size: 15, color: accent),
+                        size: 18,
+                        borderRadius: BorderRadius.circular(5),
+                        fallback: Icon(icon, size: 13, color: accent),
                       )
                     else
-                      Icon(icon, size: 15, color: accent),
+                      Icon(icon, size: 14, color: accent),
                     const Spacer(),
                     if (hasMemo) ...[
                       const ItemMemoMark(size: 12),
                       const SizedBox(width: 2),
                     ],
-                    IconButton(
-                      tooltip: '詳細',
-                      onPressed: onOpen,
-                      icon: const Icon(Icons.info_outline_rounded, size: 16),
-                      color: PlugMapColors.slate,
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 28,
-                        height: 28,
+                    Tooltip(
+                      message: '詳細',
+                      child: InkWell(
+                        onTap: onOpen,
+                        customBorder: const CircleBorder(),
+                        child: const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: Icon(
+                            Icons.info_outline_rounded,
+                            size: 14,
+                            color: PlugMapColors.slate,
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
-                      height: 1.2,
-                    ),
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  softWrap: true,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    height: 1.2,
                   ),
                 ),
                 const SizedBox(height: 2),
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: PlugMapColors.slate.withValues(alpha: 0.9),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w500,
-                      height: 1.2,
-                    ),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: PlugMapColors.slate.withValues(alpha: 0.9),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                    height: 1.2,
                   ),
                 ),
               ],

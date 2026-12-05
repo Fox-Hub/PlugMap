@@ -33,8 +33,12 @@ Future<void> showAccountSheet({
       if (isPlugMapWide(context)) {
         return SingleChildScrollView(child: body);
       }
-      final maxHeight = MediaQuery.sizeOf(context).height * 0.88;
+      final size = MediaQuery.sizeOf(context);
       final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+      // キーボード分を引かないと横画面でシートが画面外に押し出され、
+      // 暗いバリアだけが残って真っ暗に見える。
+      final maxHeight =
+          ((size.height - bottomInset) * 0.88).clamp(160.0, size.height);
       return AnimatedPadding(
         duration: const Duration(milliseconds: 120),
         curve: Curves.easeOut,
@@ -294,24 +298,23 @@ class _AccountSheetBodyState extends State<_AccountSheetBody> {
   }
 
   Future<void> _finishAfterSignIn({required String successMessage}) async {
-    if (mounted) {
-      setState(() {
-        _busy = true;
-        _error = null;
-      });
-    }
+    if (!mounted) return;
+    // 横画面ではキーボード付きのまま同期を待つとシートが画面外になり真っ暗に見える。
+    FocusScope.of(context).unfocus();
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final onSignedIn = widget.onSignedIn;
 
-    // 同期は認証と分離（失敗してもログイン自体は成功扱い）
+    // 先に閉じてホームへ戻す（同期は閉じたあとに続ける）
+    navigator.pop();
+
     String? syncWarning;
     try {
-      await widget.onSignedIn();
+      await onSignedIn();
     } catch (e) {
       syncWarning = 'ログインは成功しましたが、同期に失敗しました: ${_shortError(e)}';
     }
 
-    if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    Navigator.pop(context);
     messenger.showSnackBar(
       SnackBar(content: Text(syncWarning ?? successMessage)),
     );
@@ -477,11 +480,18 @@ class _AccountSheetBodyState extends State<_AccountSheetBody> {
       return 'APIキーまたはURLが正しくない可能性があります。'
           'Project URL と anon/publishable キーを確認してください';
     }
+    if (lower.contains('キャンセル')) {
+      return 'ログインをキャンセルしました';
+    }
     if (lower.contains('provider is not enabled') ||
         lower.contains('unsupported provider') ||
-        lower.contains('validation_failed')) {
-      return 'このログイン方法はまだ有効になっていません。'
-          'Supabase の Authentication → Providers で Google / Apple を有効にしてください';
+        lower.contains('validation_failed') ||
+        lower.contains('unacceptable audience') ||
+        lower.contains('audience')) {
+      return 'このログイン方法の設定を確認してください。'
+          'Supabase の Authentication → Providers → Apple に '
+          'Bundle ID（com.nokorikastudio.plugmap）を Client IDs へ追加し、'
+          'Google / Apple を有効にしてください';
     }
     if (lower.contains('redirect') && lower.contains('not allowed')) {
       return 'リダイレクト URL が許可されていません。'
@@ -551,15 +561,65 @@ class _AccountSheetBodyState extends State<_AccountSheetBody> {
                     'アカウント',
                     style: PlugMapTextStyles.sheetTitle,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    widget.auth.email ?? 'ログイン中',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 22,
+                        backgroundColor: PlugMapColors.tealSoft,
+                        backgroundImage: widget.auth.avatarUrl != null
+                            ? NetworkImage(widget.auth.avatarUrl!)
+                            : null,
+                        child: widget.auth.avatarUrl == null
+                            ? Text(
+                                widget.auth.avatarInitials,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: PlugMapColors.teal,
+                                ),
+                              )
+                            : null,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.auth.personName ??
+                                  widget.auth.email ??
+                                  'ログイン中',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
+                            ),
+                            if (widget.auth.personName != null &&
+                                widget.auth.email != null) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                widget.auth.email!,
+                                style: const TextStyle(
+                                  color: PlugMapColors.slate,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ] else if (widget.auth.isAppleUser) ...[
+                              const SizedBox(height: 2),
+                              const Text(
+                                'Appleでログイン中',
+                                style: TextStyle(
+                                  color: PlugMapColors.slate,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 10),
                   Text(
                     '最終同期: ${_formatSyncedAt(widget.lastSyncedAt)}',
                     style: const TextStyle(color: PlugMapColors.slate),

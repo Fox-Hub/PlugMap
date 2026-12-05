@@ -97,28 +97,33 @@ class _ItemPhotoMemoFieldsState extends State<ItemPhotoMemoFields> {
   Future<void> _showSourceSheet() async {
     final source = await showPlugMapPanel<ImageSource>(
       context: context,
-      isScrollControlled: false,
       builder: (context) {
+        final maxHeight = MediaQuery.sizeOf(context).height * 0.9;
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text('写真を追加', style: PlugMapTextStyles.sheetTitle),
-                const SizedBox(height: 12),
-                ListTile(
-                  leading: const Icon(Icons.photo_library_outlined),
-                  title: const Text('ライブラリから選ぶ'),
-                  onTap: () => Navigator.pop(context, ImageSource.gallery),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.photo_camera_outlined),
-                  title: const Text('カメラで撮る'),
-                  onTap: () => Navigator.pop(context, ImageSource.camera),
-                ),
-              ],
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxHeight),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text('写真を追加', style: PlugMapTextStyles.sheetTitle),
+                  const SizedBox(height: 12),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.photo_library_outlined),
+                    title: const Text('ライブラリから選ぶ'),
+                    onTap: () => Navigator.pop(context, ImageSource.gallery),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.photo_camera_outlined),
+                    title: const Text('カメラで撮る'),
+                    onTap: () => Navigator.pop(context, ImageSource.camera),
+                  ),
+                ],
+              ),
             ),
           ),
         );

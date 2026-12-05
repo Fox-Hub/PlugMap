@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/device_kinds.dart';
 import '../layout/adaptive_panel.dart';
+import '../layout/breakpoints.dart';
 import '../models/inventory.dart';
 import '../theme/app_theme.dart';
 
@@ -73,122 +74,127 @@ class _DeviceKindPickerSheetState extends State<_DeviceKindPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
-    final height = MediaQuery.sizeOf(context).height * 0.78;
+    final screenHeight = MediaQuery.sizeOf(context).height;
     return SafeArea(
-      child: SizedBox(
-        height: height,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + bottom),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                '種類を選ぶ',
-                style: PlugMapTextStyles.sheetTitle,
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                '選ぶと役割の初期値も入ります。あとから変えられます。',
-                style: TextStyle(color: PlugMapColors.slate),
-              ),
-              const SizedBox(height: 12),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: FilterChip(
-                        label: const Text('全部'),
-                        selected: _filterRole == null,
-                        onSelected: (_) {
-                          setState(() {
-                            _filterRole = null;
-                            _showCustom = false;
-                          });
-                        },
-                      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final height = plugMapSheetHeight(constraints, screenHeight);
+          return SizedBox(
+            height: height,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + bottom),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    '種類を選ぶ',
+                    style: PlugMapTextStyles.sheetTitle,
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    '選ぶと役割の初期値も入ります。あとから変えられます。',
+                    style: TextStyle(color: PlugMapColors.slate),
+                  ),
+                  const SizedBox(height: 12),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: FilterChip(
+                            label: const Text('全部'),
+                            selected: _filterRole == null,
+                            onSelected: (_) {
+                              setState(() {
+                                _filterRole = null;
+                                _showCustom = false;
+                              });
+                            },
+                          ),
+                        ),
+                        for (final role in DeviceIoRole.values)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: FilterChip(
+                              label: Text(role.label),
+                              selected: _filterRole == role,
+                              onSelected: (_) {
+                                setState(() {
+                                  _filterRole = role;
+                                  _showCustom = false;
+                                });
+                              },
+                            ),
+                          ),
+                      ],
                     ),
-                    for (final role in DeviceIoRole.values)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: FilterChip(
-                          label: Text(role.label),
-                          selected: _filterRole == role,
-                          onSelected: (_) {
-                            setState(() {
-                              _filterRole = role;
-                              _showCustom = false;
-                            });
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: ListView(
+                      children: [
+                        for (final option in _kinds)
+                          _KindOptionTile(
+                            option: option,
+                            selected: !_showCustom &&
+                                option.label == widget.selectedLabel,
+                            onTap: () {
+                              Navigator.pop(
+                                context,
+                                DeviceKindPick.preset(option),
+                              );
+                            },
+                          ),
+                        const SizedBox(height: 4),
+                        TextButton.icon(
+                          onPressed: () {
+                            setState(() => _showCustom = !_showCustom);
                           },
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          label: const Text('一覧にない種類を入力'),
                         ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: ListView(
-                  children: [
-                    for (final option in _kinds)
-                      _KindOptionTile(
-                        option: option,
-                        selected: !_showCustom &&
-                            option.label == widget.selectedLabel,
-                        onTap: () {
-                          Navigator.pop(
-                            context,
-                            DeviceKindPick.preset(option),
-                          );
-                        },
-                      ),
-                    const SizedBox(height: 4),
-                    TextButton.icon(
-                      onPressed: () {
-                        setState(() => _showCustom = !_showCustom);
-                      },
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: const Text('一覧にない種類を入力'),
+                        if (_showCustom) ...[
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _customController,
+                            autofocus: true,
+                            textInputAction: TextInputAction.done,
+                            decoration: const InputDecoration(
+                              labelText: '種類',
+                              hintText: '例: MIDI キーボード',
+                            ),
+                            onSubmitted: (value) {
+                              final text = value.trim();
+                              if (text.isEmpty) return;
+                              Navigator.pop(
+                                context,
+                                DeviceKindPick.custom(text),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                          FilledButton(
+                            onPressed: () {
+                              final text = _customController.text.trim();
+                              if (text.isEmpty) return;
+                              Navigator.pop(
+                                context,
+                                DeviceKindPick.custom(text),
+                              );
+                            },
+                            child: const Text('この種類を使う'),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                      ],
                     ),
-                    if (_showCustom) ...[
-                      const SizedBox(height: 10),
-                      TextField(
-                        controller: _customController,
-                        autofocus: true,
-                        textInputAction: TextInputAction.done,
-                        decoration: const InputDecoration(
-                          labelText: '種類',
-                          hintText: '例: MIDI キーボード',
-                        ),
-                        onSubmitted: (value) {
-                          final text = value.trim();
-                          if (text.isEmpty) return;
-                          Navigator.pop(
-                            context,
-                            DeviceKindPick.custom(text),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      FilledButton(
-                        onPressed: () {
-                          final text = _customController.text.trim();
-                          if (text.isEmpty) return;
-                          Navigator.pop(
-                            context,
-                            DeviceKindPick.custom(text),
-                          );
-                        },
-                        child: const Text('この種類を使う'),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -235,11 +241,15 @@ class _KindOptionTile extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Text(
-                              option.label,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 15,
+                            Flexible(
+                              child: Text(
+                                option.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),

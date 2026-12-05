@@ -971,42 +971,47 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _showAddSheet() async {
     final kind = await showPlugMapPanel<_AddKind>(
       context: context,
-      isScrollControlled: false,
       builder: (sheetContext) {
+        final maxHeight = MediaQuery.sizeOf(sheetContext).height * 0.9;
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  '新規追加',
-                  style: PlugMapTextStyles.sheetTitle,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  '追加した項目はすぐマップや余りに反映されます。',
-                  style: TextStyle(color: PlugMapColors.slate),
-                ),
-                const SizedBox(height: 16),
-                ListTile(
-                  leading: const Icon(Icons.cable_rounded),
-                  title: const Text('ケーブルを追加'),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxHeight),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    '新規追加',
+                    style: PlugMapTextStyles.sheetTitle,
                   ),
-                  onTap: () => Navigator.pop(sheetContext, _AddKind.cable),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.devices_other_rounded),
-                  title: const Text('デバイスを追加'),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  const SizedBox(height: 8),
+                  const Text(
+                    '追加した項目はすぐマップや余りに反映されます。',
+                    style: TextStyle(color: PlugMapColors.slate),
                   ),
-                  onTap: () => Navigator.pop(sheetContext, _AddKind.device),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.cable_rounded),
+                    title: const Text('ケーブルを追加'),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    onTap: () => Navigator.pop(sheetContext, _AddKind.cable),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.devices_other_rounded),
+                    title: const Text('デバイスを追加'),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    onTap: () => Navigator.pop(sheetContext, _AddKind.device),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -1113,10 +1118,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   backgroundImage:
                       avatarUrl != null ? NetworkImage(avatarUrl) : null,
                   child: avatarUrl == null
-                      ? const Icon(
-                          Icons.person_rounded,
-                          size: 18,
-                          color: PlugMapColors.teal,
+                      ? Text(
+                          _auth.avatarInitials,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: PlugMapColors.teal,
+                          ),
                         )
                       : null,
                 )

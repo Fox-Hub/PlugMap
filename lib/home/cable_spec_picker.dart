@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/cable_specs.dart';
 import '../layout/adaptive_panel.dart';
+import '../layout/breakpoints.dart';
 import '../models/inventory.dart';
 import '../theme/app_theme.dart';
 
@@ -80,113 +81,118 @@ class _CableSpecPickerSheetState extends State<_CableSpecPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
-    final height = MediaQuery.sizeOf(context).height * 0.78;
+    final screenHeight = MediaQuery.sizeOf(context).height;
     return SafeArea(
-      child: SizedBox(
-        height: height,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + bottom),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                '規格を選ぶ',
-                style: PlugMapTextStyles.sheetTitle,
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'よく使う順。端子の形と短い説明つきです。',
-                style: TextStyle(color: PlugMapColors.slate),
-              ),
-              const SizedBox(height: 12),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final category in [
-                      CableCategory.all,
-                      ..._filterCategories,
-                    ]) ...[
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: FilterChip(
-                          label: Text(category.label),
-                          selected: _filter == category,
-                          onSelected: (_) {
-                            setState(() {
-                              _filter = category;
-                              _showCustom = false;
-                            });
-                          },
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: ListView(
-                  children: [
-                    for (final option in _specs)
-                      _SpecOptionTile(
-                        option: option,
-                        selected: !_showCustom &&
-                            option.label == widget.selectedLabel,
-                        onTap: () {
-                          Navigator.pop(
-                            context,
-                            CableSpecPick.preset(option),
-                          );
-                        },
-                      ),
-                    const SizedBox(height: 4),
-                    TextButton.icon(
-                      onPressed: () {
-                        setState(() => _showCustom = !_showCustom);
-                      },
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: const Text('一覧にない規格を入力'),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final height = plugMapSheetHeight(constraints, screenHeight);
+          return SizedBox(
+            height: height,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + bottom),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    '規格を選ぶ',
+                    style: PlugMapTextStyles.sheetTitle,
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'よく使う順。端子の形と短い説明つきです。',
+                    style: TextStyle(color: PlugMapColors.slate),
+                  ),
+                  const SizedBox(height: 12),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final category in [
+                          CableCategory.all,
+                          ..._filterCategories,
+                        ]) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: FilterChip(
+                              label: Text(category.label),
+                              selected: _filter == category,
+                              onSelected: (_) {
+                                setState(() {
+                                  _filter = category;
+                                  _showCustom = false;
+                                });
+                              },
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                    if (_showCustom) ...[
-                      const SizedBox(height: 10),
-                      TextField(
-                        controller: _customController,
-                        autofocus: true,
-                        textInputAction: TextInputAction.done,
-                        decoration: const InputDecoration(
-                          labelText: '規格',
-                          hintText: '例: USB-C ↔ MagSafe',
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: ListView(
+                      children: [
+                        for (final option in _specs)
+                          _SpecOptionTile(
+                            option: option,
+                            selected: !_showCustom &&
+                                option.label == widget.selectedLabel,
+                            onTap: () {
+                              Navigator.pop(
+                                context,
+                                CableSpecPick.preset(option),
+                              );
+                            },
+                          ),
+                        const SizedBox(height: 4),
+                        TextButton.icon(
+                          onPressed: () {
+                            setState(() => _showCustom = !_showCustom);
+                          },
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          label: const Text('一覧にない規格を入力'),
                         ),
-                        onSubmitted: (value) {
-                          final text = value.trim();
-                          if (text.isEmpty) return;
-                          Navigator.pop(
-                            context,
-                            CableSpecPick.custom(text),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      FilledButton(
-                        onPressed: () {
-                          final text = _customController.text.trim();
-                          if (text.isEmpty) return;
-                          Navigator.pop(
-                            context,
-                            CableSpecPick.custom(text),
-                          );
-                        },
-                        child: const Text('この規格を使う'),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                  ],
-                ),
+                        if (_showCustom) ...[
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _customController,
+                            autofocus: true,
+                            textInputAction: TextInputAction.done,
+                            decoration: const InputDecoration(
+                              labelText: '規格',
+                              hintText: '例: USB-C ↔ MagSafe',
+                            ),
+                            onSubmitted: (value) {
+                              final text = value.trim();
+                              if (text.isEmpty) return;
+                              Navigator.pop(
+                                context,
+                                CableSpecPick.custom(text),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                          FilledButton(
+                            onPressed: () {
+                              final text = _customController.text.trim();
+                              if (text.isEmpty) return;
+                              Navigator.pop(
+                                context,
+                                CableSpecPick.custom(text),
+                              );
+                            },
+                            child: const Text('この規格を使う'),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -246,6 +252,8 @@ class _SpecOptionTile extends StatelessWidget {
                       children: [
                         Text(
                           option.label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 15,

@@ -111,10 +111,15 @@ PC のブラウザだけで完結させたい場合の任意ひな形は
 
 #### Apple
 
-1. Apple Developer で Services ID とキーを用意する
-2. Supabase → Authentication → Providers → **Apple** をオンにし、Client ID / Secret などを設定  
-   詳細: [Sign in with Apple](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple)
-3. iOS で App Store 公開する場合、他のソーシャルログインを出すなら **Sign in with Apple** も必須です
+1. Apple Developer で App ID（`com.nokorikastudio.plugmap`）に **Sign in with Apple** を有効化する  
+   （Xcode の Signing & Capabilities にも同じ Capability があること）
+2. ブラウザ経由 OAuth（Android 等）用に Services ID とキーも用意する
+3. Supabase → Authentication → Providers → **Apple** をオンにし設定する  
+   - **Client IDs**: 先頭に Services ID、続けて Bundle ID `com.nokorikastudio.plugmap` を追加  
+     （iOS ネイティブは Bundle ID、Web/OAuth は先頭の Services ID を使う）
+   - Secret など: [Sign in with Apple](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple)
+4. iOS ではアプリが **ネイティブ Sign in with Apple** を使い、Android 等は OAuth を使います
+5. App Store 公開で他のソーシャルログインを出すなら **Sign in with Apple** も必須です
 
 ### ログインできないとき
 

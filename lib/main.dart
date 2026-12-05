@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'auth/auth_controller.dart';
 import 'data/supabase_config.dart';
@@ -21,6 +22,13 @@ class PlugMapApp extends StatelessWidget {
     return MaterialApp(
       title: 'PlugMap',
       debugShowCheckedModeBanner: false,
+      locale: const Locale('ja'),
+      supportedLocales: const [Locale('ja')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       theme: buildPlugMapTheme(),
       home: HomeScreen(auth: auth),
     );

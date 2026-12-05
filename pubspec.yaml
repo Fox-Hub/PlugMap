@@ -8,12 +8,16 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   cupertino_icons: ^1.0.8
   path_provider: ^2.1.6
   supabase_flutter: ^2.18.3
   image_picker: ^1.2.4
   path: ^1.9.1
   shared_preferences: ^2.5.6
+  sign_in_with_apple: ^8.2.0
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:

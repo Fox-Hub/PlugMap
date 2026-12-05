@@ -81,18 +81,27 @@ Future<SelectedSegment?> showConnectionPickSheet({
         );
       }
 
-      final maxHeight = MediaQuery.sizeOf(context).height * 0.75;
+      final screenHeight = MediaQuery.sizeOf(context).height;
       return SafeArea(
         child: Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.viewInsetsOf(context).bottom,
           ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: maxHeight),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-              child: body,
-            ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final maxHeight = plugMapSheetHeight(
+                constraints,
+                screenHeight,
+                fraction: 0.75,
+              );
+              return ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: maxHeight),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                  child: body,
+                ),
+              );
+            },
           ),
         ),
       );

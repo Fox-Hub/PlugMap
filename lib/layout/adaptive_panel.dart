@@ -84,6 +84,12 @@ Future<T?> showPlugMapPanel<T>({
     isScrollControlled: isScrollControlled,
     showDragHandle: showDragHandle,
     backgroundColor: backgroundColor,
-    builder: builder,
+    builder: (sheetContext) {
+      final child = builder(sheetContext);
+      // isScrollControlled: false だと高さ上限が画面の約半分になり、
+      // 横画面で Column が溢れやすい。スクロールで吸収する。
+      if (isScrollControlled) return child;
+      return SingleChildScrollView(child: child);
+    },
   );
 }
