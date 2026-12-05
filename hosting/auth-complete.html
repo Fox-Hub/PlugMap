@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PlugMap — メール認証</title>
+  <!-- 本番: https://nokorikastudio.com/auth/confirmed/ -->
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #152028;
+      --slate: #4a5b66;
+      --paper: #f7fafc;
+      --teal: #0f766e;
+      --mist: #e8eef2;
+      --error: #b42318;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-family: "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+      color: var(--ink);
+      background:
+        linear-gradient(180deg, #e8f5f4 0%, var(--paper) 42%, #f2f6f8 100%);
+    }
+    main {
+      width: min(420px, 100%);
+      padding: 28px 24px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--mist);
+      box-shadow: 0 10px 30px rgba(21, 32, 40, 0.06);
+      text-align: center;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 1.35rem;
+      letter-spacing: -0.03em;
+    }
+    p {
+      margin: 0;
+      color: var(--slate);
+      line-height: 1.55;
+      font-size: 0.95rem;
+    }
+    .ok h1 { color: var(--teal); }
+    .ng h1 { color: var(--error); }
+    .hint {
+      margin-top: 16px;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <main id="card" class="ok">
+    <h1 id="title">認証が完了しました</h1>
+    <p id="message">このタブを閉じて、PlugMap アプリでログインしてください。</p>
+    <p class="hint" id="hint">まもなく自動で閉じようとします…</p>
+  </main>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      function pick(key) {
+        return params.get(key) || hash.get(key);
+      }
+
+      var error =
+        pick("error_description") ||
+        pick("error") ||
+        pick("error_code");
+      var title = document.getElementById("title");
+      var message = document.getElementById("message");
+      var hint = document.getElementById("hint");
+      var card = document.getElementById("card");
+
+      if (error) {
+        card.className = "ng";
+        title.textContent = "認証に失敗しました";
+        message.textContent = decodeURIComponent(
+          String(error).replace(/\+/g, " ")
+        );
+        hint.textContent =
+          "リンクの期限が切れている可能性があります。アプリからもう一度登録するか、確認メールを再送してください。";
+        return;
+      }
+
+      // ブラウザによってはスクリプト以外で開いたタブは閉じられない
+      window.setTimeout(function () {
+        window.close();
+        hint.textContent =
+          "自動で閉じられない場合は、このタブを手動で閉じてアプリに戻ってください。";
+      }, 900);
+    })();
+  </script>
+</body>
+</html>
