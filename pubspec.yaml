@@ -1,7 +1,7 @@
 name: plug_map
 description: "PlugMap — cable and device connection manager."
 publish_to: 'none'
-version: 1.0.0+6
+version: 1.0.0+7
 
 environment:
   sdk: ^3.13.7
